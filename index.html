@@ -1,0 +1,2006 @@
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generator Otomatis 4 Dokumen Pengadaan &amp; Penyerahan Barang</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Pustaka jsPDF & html2canvas untuk export PDF multi-orientasi tanpa terpotong -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    /* Orientasi khusus Landscape untuk Daftar Penyerahan & Daftar Penerimaan Barang */
+    .doc-sheet.doc-landscape {
+      max-width: 297mm;
+      min-height: 210mm;
+      padding: 14mm 18mm;
+    }
+
+    .doc-sheet.doc-landscape .doc-table {
+      margin-bottom: 14px;
+    }
+
+    .doc-sheet.doc-landscape .doc-sign-grid {
+      margin-top: 16px;
+    }
+
+    .doc-sheet.doc-landscape .doc-sign-spacer-lg {
+      margin-top: 32px;
+    }
+
+    .doc-sheet.doc-landscape .doc-sign-spacer-md {
+      margin-top: 24px;
+    }
+
+    /* Gaya khusus dokumen administrasi resmi agar menyerupai kertas surat dinas */
+    .doc-sheet {
+      font-family: Calibri, 'Segoe UI', Arial, sans-serif;
+      color: #111827;
+      background-color: #ffffff;
+      width: 100%;
+      max-width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto;
+      padding: 16mm 18mm;
+      box-sizing: border-box;
+      line-height: 1.38;
+      font-size: 11pt;
+    }
+
+    /* Orientasi khusus Landscape untuk Daftar Penyerahan & Daftar Penerimaan Barang */
+    .doc-sheet.doc-landscape {
+      max-width: 297mm;
+      min-height: 210mm;
+      padding: 14mm 18mm;
+    }
+
+    .doc-sheet.doc-landscape .doc-table {
+      margin-bottom: 14px;
+    }
+
+    .doc-sheet.doc-landscape .doc-sign-grid {
+      margin-top: 16px;
+    }
+
+    .doc-sheet.doc-landscape .doc-sign-spacer-lg {
+      margin-top: 32px;
+    }
+
+    .doc-sheet.doc-landscape .doc-sign-spacer-md {
+      margin-top: 24px;
+    }
+
+    .doc-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10pt;
+    }
+
+    .doc-table th,
+    .doc-table td {
+      border: 1px solid #1f2937;
+      padding: 5px 7px;
+      vertical-align: middle;
+    }
+
+    .doc-table th {
+      background-color: #f3f4f6;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    /* Aturan cetak (@media print) */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 12mm 14mm;
+      }
+
+      @page landscape-doc {
+        size: A4 landscape;
+        margin: 12mm 14mm;
+      }
+
+      .doc-sheet.doc-landscape {
+        page: landscape-doc;
+      }
+
+      html, body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        overflow: visible !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      #print-area-wrapper {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .doc-sheet {
+        box-shadow: none !important;
+        border: none !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        min-height: auto !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        page-break-after: always;
+        break-after: page;
+      }
+
+      .doc-sheet:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      .doc-sheet.print-hidden {
+        display: none !important;
+      }
+
+      .doc-sheet.hidden {
+        display: none !important;
+      }
+
+      .doc-table th {
+        background-color: #f3f4f6 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+  <!-- Wadah Notifikasi Toast -->
+  <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Header Utama -->
+  <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-blue-700 text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm">
+          BA
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">
+            Generator Otomatis 4 Dokumen Pengadaan &amp; Penyerahan Barang
+          </h1>
+          <p class="text-xs text-slate-500 truncate">
+            Satu kali input untuk Daftar Penyerahan, Daftar Penerimaan, BA Penerimaan &amp; BA Penyerahan
+          </p>
+        </div>
+      </div>
+
+      <!-- Tombol Aksi Cetak & Reset -->
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button
+          type="button"
+          id="btn-export-pdf-active"
+          class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white text-xs sm:text-sm font-medium transition shadow-sm cursor-pointer whitespace-nowrap"
+        >
+          Export PDF Aktif
+        </button>
+        <button
+          type="button"
+          id="btn-export-pdf-all"
+          class="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold transition shadow-sm cursor-pointer whitespace-nowrap"
+        >
+          Export PDF (4 Hal)
+        </button>
+        <button
+          type="button"
+          id="btn-print-active"
+          class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-[0.99] text-white text-xs sm:text-sm font-medium transition shadow-sm cursor-pointer whitespace-nowrap"
+        >
+          Cetak Dokumen Aktif
+        </button>
+        <button
+          type="button"
+          id="btn-print-all"
+          class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold transition shadow-sm cursor-pointer whitespace-nowrap"
+        >
+          Cetak Semua (4 Dokumen)
+        </button>
+        <button
+          type="button"
+          id="btn-reset-default"
+          class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs sm:text-sm font-medium transition cursor-pointer whitespace-nowrap"
+        >
+          Reset Default
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1">
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+      <!-- KOLOM KIRI: FORM INPUT TERPUSAT & ARSIP LOKAL (5 Kolom di XL) -->
+      <section class="no-print xl:col-span-5 space-y-5">
+
+        <!-- Panel Arsip Paket Dokumen -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wide">Arsip Paket Dokumen (Lokal)</h2>
+              <p class="text-xs text-slate-500">Tersimpan otomatis di browser (localStorage)</p>
+            </div>
+            <span id="archive-count-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+              0 Paket
+            </span>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2 mb-3">
+            <input
+              type="text"
+              id="archive-name-input"
+              placeholder="Nama paket, misal: Tinta Epson Okt 2026"
+              class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
+            />
+            <button
+              type="button"
+              id="btn-save-archive"
+              class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition shrink-0 cursor-pointer"
+            >
+              Simpan Paket
+            </button>
+          </div>
+
+          <div id="archive-list" class="max-h-44 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-xl bg-slate-50/60">
+            <p class="p-3 text-xs text-slate-500 text-center">Belum ada paket tersimpan.</p>
+          </div>
+        </div>
+
+        <!-- 1. Informasi Umum & Tanggal -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+          <div class="border-b border-slate-100 pb-2.5">
+            <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wide">1. Informasi Belanja, Tanggal &amp; Tempat</h2>
+          </div>
+
+          <div>
+            <label for="input-jenis-belanja" class="block text-xs font-semibold text-slate-700 mb-1">
+              Uraian / Jenis Belanja / Kegiatan
+            </label>
+            <input
+              type="text"
+              id="input-jenis-belanja"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="input-tanggal-doc" class="block text-xs font-semibold text-slate-700 mb-1">
+                Tanggal Dokumen (Auto-Sync)
+              </label>
+              <input
+                type="date"
+                id="input-tanggal-doc"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+              />
+            </div>
+
+            <div>
+              <label for="input-tempat-kota" class="block text-xs font-semibold text-slate-700 mb-1">
+                Tempat / Kota
+              </label>
+              <input
+                type="text"
+                id="input-tempat-kota"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+              />
+            </div>
+          </div>
+
+          <!-- Hasil Sinkronisasi Format Tanggal -->
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2.5 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-1">
+              <span class="text-slate-500 font-medium">Hari &amp; Tanggal BA (ID):</span>
+              <span id="preview-hari-tanggal-id" class="font-semibold text-slate-800"></span>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-1">
+              <span class="text-slate-500 font-medium">Tanggal Tanda Tangan (ID):</span>
+              <span id="preview-tgl-ttd-id" class="font-semibold text-slate-800"></span>
+            </div>
+
+            <div class="pt-1 border-t border-slate-200/80">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <label for="input-tgl-dokumen-custom" class="text-slate-600 font-medium">
+                  Format Tanggal Dokumen (Bisa Diedit):
+                </label>
+                <button
+                  type="button"
+                  id="btn-sync-tgl-en"
+                  class="text-[11px] font-semibold text-blue-700 hover:underline cursor-pointer"
+                >
+                  Auto-Sync (EN)
+                </button>
+              </div>
+              <input
+                type="text"
+                id="input-tgl-dokumen-custom"
+                class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Tabel Item Barang Dinamis & Kalkulasi Pajak -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wide">2. Daftar Item Barang &amp; PPN 11%</h2>
+            <button
+              type="button"
+              id="btn-add-item"
+              class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition cursor-pointer"
+            >
+              + Tambah Baris
+            </button>
+          </div>
+
+          <div id="items-container" class="space-y-3"></div>
+
+          <!-- Pengaturan PPN & Ringkasan Nominal -->
+          <div class="rounded-xl bg-blue-50/60 border border-blue-100 p-3.5 space-y-2 text-xs sm:text-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-slate-600 font-medium">Subtotal (Harga Produk / DPP)</span>
+              <span id="calc-subtotal" class="font-bold text-slate-900">Rp 0</span>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  id="toggle-ppn"
+                  checked
+                  class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600 cursor-pointer"
+                />
+                <span class="text-slate-700 font-medium">Aktifkan PPN (11%)</span>
+              </label>
+              <span id="calc-ppn" class="font-semibold text-slate-800">Rp 0</span>
+            </div>
+
+            <div class="pt-2 border-t border-blue-200/80 flex items-center justify-between">
+              <span class="font-bold text-slate-900">JUMLAH TOTAL (TERMASUK PPN)</span>
+              <span id="calc-total" class="font-bold text-blue-800 text-base">Rp 0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Data Penyedia & Surat Pesanan (SP) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3">
+          <div class="border-b border-slate-100 pb-2.5">
+            <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wide">3. Data Penyedia &amp; Surat Pesanan (SP)</h2>
+          </div>
+
+          <div>
+            <label for="input-nama-penyedia" class="block text-xs font-semibold text-slate-700 mb-1">
+              Nama Penyedia / CV
+            </label>
+            <input
+              type="text"
+              id="input-nama-penyedia"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+            />
+          </div>
+
+          <div>
+            <label for="input-alamat-penyedia" class="block text-xs font-semibold text-slate-700 mb-1">
+              Alamat Penyedia
+            </label>
+            <input
+              type="text"
+              id="input-alamat-penyedia"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="input-nomor-sp" class="block text-xs font-semibold text-slate-700 mb-1">
+                Nomor Surat Pesanan (SP)
+              </label>
+              <input
+                type="text"
+                id="input-nomor-sp"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+              />
+            </div>
+
+            <div>
+              <label for="input-tanggal-sp" class="block text-xs font-semibold text-slate-700 mb-1">
+                Tanggal SP
+              </label>
+              <input
+                type="text"
+                id="input-tanggal-sp"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Nomor & Dasar SK Dokumen -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3">
+          <div class="border-b border-slate-100 pb-2.5">
+            <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wide">4. Nomor &amp; Dasar SK Dokumen</h2>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="input-nomor-ba-penerimaan" class="block text-xs font-semibold text-slate-700 mb-1">
+                Nomor BA Penerimaan
+              </label>
+              <input
+                type="text"
+                id="input-nomor-ba-penerimaan"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+              />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <label for="input-nomor-ba-penyerahan" class="block text-xs font-semibold text-slate-700">
+                  Nomor BA Penyerahan
+                </label>
+                <button
+                  type="button"
+                  id="btn-set-baphp-penyerahan"
+                  class="text-[11px] font-semibold text-blue-700 hover:underline cursor-pointer"
+                  title="Gunakan format kode BAPHP"
+                >
+                  Format BAPHP
+                </button>
+              </div>
+              <input
+                type="text"
+                id="input-nomor-ba-penyerahan"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="input-sk-penerimaan" class="block text-xs font-semibold text-slate-700 mb-1">
+              Dasar SK Penerimaan (BA Penerimaan Hasil Pekerjaan)
+            </label>
+            <textarea
+              id="input-sk-penerimaan"
+              rows="2"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+            ></textarea>
+          </div>
+
+          <div>
+            <label for="input-sk-penyerahan" class="block text-xs font-semibold text-slate-700 mb-1">
+              Dasar SK Penyerahan (BA Penyerahan Hasil Pekerjaan)
+            </label>
+            <textarea
+              id="input-sk-penyerahan"
+              rows="2"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- 5. Data Pejabat Penandatangan -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wide">5. Pejabat Penandatangan</h2>
+            <button
+              type="button"
+              id="btn-save-officials-preset"
+              class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer"
+            >
+              Simpan Preset Pejabat
+            </button>
+          </div>
+
+          <!-- Pengurus Barang -->
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+            <p class="text-xs font-bold text-blue-900">Pengurus Barang</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label for="input-pb-nama" class="block text-[11px] font-semibold text-slate-600 mb-1">Nama</label>
+                <input type="text" id="input-pb-nama" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm" />
+              </div>
+              <div>
+                <label for="input-pb-nip" class="block text-[11px] font-semibold text-slate-600 mb-1">NIP</label>
+                <input type="text" id="input-pb-nip" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm" />
+              </div>
+            </div>
+            <div>
+              <label for="input-pb-jabatan" class="block text-[11px] font-semibold text-slate-600 mb-1">Jabatan</label>
+              <input type="text" id="input-pb-jabatan" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm" />
+            </div>
+          </div>
+
+          <!-- Kuasa Pengguna Anggaran (KPA) -->
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+            <p class="text-xs font-bold text-blue-900">Kuasa Pengguna Anggaran (KPA)</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label for="input-kpa-nama" class="block text-[11px] font-semibold text-slate-600 mb-1">Nama</label>
+                <input type="text" id="input-kpa-nama" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm" />
+              </div>
+              <div>
+                <label for="input-kpa-nip" class="block text-[11px] font-semibold text-slate-600 mb-1">NIP</label>
+                <input type="text" id="input-kpa-nip" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm" />
+              </div>
+            </div>
+            <div>
+              <label for="input-kpa-jabatan" class="block text-[11px] font-semibold text-slate-600 mb-1">Jabatan</label>
+              <input type="text" id="input-kpa-jabatan" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm" />
+            </div>
+          </div>
+
+          <!-- PPTK -->
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+            <p class="text-xs font-bold text-blue-900">Pejabat Pelaksana Teknis Kegiatan (PPTK)</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label for="input-pptk-nama" class="block text-[11px] font-semibold text-slate-600 mb-1">Nama</label>
+                <input type="text" id="input-pptk-nama" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm" />
+              </div>
+              <div>
+                <label for="input-pptk-nip" class="block text-[11px] font-semibold text-slate-600 mb-1">NIP</label>
+                <input type="text" id="input-pptk-nip" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm" />
+              </div>
+            </div>
+            <div>
+              <label for="input-pptk-jabatan" class="block text-[11px] font-semibold text-slate-600 mb-1">Jabatan PPTK</label>
+              <input type="text" id="input-pptk-jabatan" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label for="input-unit-kerja" class="block text-[11px] font-semibold text-slate-600 mb-1">Unit Kerja</label>
+                <input type="text" id="input-unit-kerja" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm" />
+              </div>
+              <div>
+                <label for="input-alamat-unit" class="block text-[11px] font-semibold text-slate-600 mb-1">Alamat Unit Kerja</label>
+                <input type="text" id="input-alamat-unit" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- KOLOM KANAN: PREVIEW 4 DOKUMEN SIAP CETAK (7 Kolom di XL) -->
+      <section class="xl:col-span-7 space-y-4">
+
+        <!-- Navigasi Tab Dokumen -->
+        <div class="no-print bg-white rounded-2xl border border-slate-200 shadow-sm p-2">
+          <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5" role="tablist" aria-label="Pilih Dokumen">
+            <button
+              type="button"
+              data-doc-tab="doc-1"
+              class="doc-tab-btn flex-1 px-3 py-2.5 rounded-xl text-xs font-semibold transition text-center whitespace-nowrap cursor-pointer bg-blue-700 text-white shadow-sm"
+            >
+              1. Daftar Penyerahan
+            </button>
+            <button
+              type="button"
+              data-doc-tab="doc-2"
+              class="doc-tab-btn flex-1 px-3 py-2.5 rounded-xl text-xs font-semibold transition text-center whitespace-nowrap cursor-pointer text-slate-600 hover:bg-slate-100"
+            >
+              2. Daftar Penerimaan
+            </button>
+            <button
+              type="button"
+              data-doc-tab="doc-3"
+              class="doc-tab-btn flex-1 px-3 py-2.5 rounded-xl text-xs font-semibold transition text-center whitespace-nowrap cursor-pointer text-slate-600 hover:bg-slate-100"
+            >
+              3. BA Penerimaan
+            </button>
+            <button
+              type="button"
+              data-doc-tab="doc-4"
+              class="doc-tab-btn flex-1 px-3 py-2.5 rounded-xl text-xs font-semibold transition text-center whitespace-nowrap cursor-pointer text-slate-600 hover:bg-slate-100"
+            >
+              4. BA Penyerahan
+            </button>
+          </div>
+        </div>
+
+        <!-- Area Dokumen (Preview Layar & Area Cetak) -->
+        <div id="print-area-wrapper" class="space-y-6">
+
+          <!-- DOKUMEN 1: DAFTAR PENYERAHAN BARANG -->
+          <article id="doc-1" class="doc-sheet doc-landscape rounded-2xl border border-slate-200 shadow-md overflow-x-auto">
+            <div class="text-center mb-4">
+              <h2 class="text-[13pt] font-bold tracking-wide uppercase underline underline-offset-4">
+                DAFTAR PENYERAHAN BARANG
+              </h2>
+              <p id="d1-jenis-belanja" class="text-[11pt] font-semibold mt-1"></p>
+            </div>
+
+            <table class="doc-table mb-5">
+              <thead>
+                <tr>
+                  <th class="w-10">NO</th>
+                  <th>Nama Barang</th>
+                  <th class="w-28">Merk / Tipe</th>
+                  <th class="w-20">Jumlah/buah</th>
+                  <th class="w-28">Harga Satuan</th>
+                  <th class="w-32">Jumlah</th>
+                </tr>
+                <tr class="text-[9pt] bg-slate-50">
+                  <th>1</th>
+                  <th>2</th>
+                  <th>3</th>
+                  <th>4</th>
+                  <th>5</th>
+                  <th>6</th>
+                </tr>
+              </thead>
+              <tbody id="d1-tbody"></tbody>
+              <tfoot id="d1-tfoot"></tfoot>
+            </table>
+
+            <!-- Blok Tanda Tangan Dokumen 1 -->
+            <div class="doc-sign-grid grid grid-cols-2 gap-8 mt-6 text-[10.5pt] break-inside-avoid">
+              <div class="text-center flex flex-col justify-between">
+                <div>
+                  <p>Yang menerima</p>
+                  <p class="invisible">Spacer</p>
+                </div>
+                <div class="doc-sign-spacer-lg mt-14">
+                  <p id="d1-pptk-nama" class="font-bold underline"></p>
+                  <p id="d1-pptk-nip"></p>
+                </div>
+              </div>
+
+              <div class="text-center flex flex-col justify-between">
+                <div>
+                  <p id="d1-tempat-tgl"></p>
+                  <p id="d1-pb-jabatan-ttd" class="font-semibold"></p>
+                </div>
+                <div class="doc-sign-spacer-lg mt-14">
+                  <p id="d1-pb-nama" class="font-bold underline"></p>
+                  <p id="d1-pb-nip"></p>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- DOKUMEN 2: DAFTAR PENERIMAAN BARANG -->
+          <article id="doc-2" class="doc-sheet doc-landscape print-hidden rounded-2xl border border-slate-200 shadow-md overflow-x-auto">
+            <div class="text-center mb-4">
+              <h2 class="text-[13pt] font-bold tracking-wide uppercase underline underline-offset-4">
+                DAFTAR PENERIMAAN BARANG
+              </h2>
+              <p id="d2-jenis-belanja" class="text-[11pt] font-semibold mt-1"></p>
+            </div>
+
+            <table class="doc-table mb-5">
+              <thead>
+                <tr>
+                  <th class="w-10">NO</th>
+                  <th>Nama Barang</th>
+                  <th class="w-20">Jumlah/buah</th>
+                  <th class="w-28">Merk / Tipe</th>
+                  <th class="w-28">Harga Satuan</th>
+                  <th class="w-32">Jumlah</th>
+                </tr>
+                <tr class="text-[9pt] bg-slate-50">
+                  <th>1</th>
+                  <th>2</th>
+                  <th>3</th>
+                  <th>4</th>
+                  <th>5</th>
+                  <th>6</th>
+                </tr>
+              </thead>
+              <tbody id="d2-tbody"></tbody>
+              <tfoot id="d2-tfoot"></tfoot>
+            </table>
+
+            <!-- Blok Tanda Tangan Dokumen 2 -->
+            <div class="doc-sign-grid grid grid-cols-2 gap-8 mt-6 text-[10.5pt] break-inside-avoid">
+              <div class="text-center flex flex-col justify-between">
+                <div>
+                  <p>Yang menerima</p>
+                  <p id="d2-pb-jabatan-ttd" class="font-semibold"></p>
+                </div>
+                <div class="doc-sign-spacer-lg mt-14">
+                  <p id="d2-pb-nama" class="font-bold underline"></p>
+                  <p id="d2-pb-nip"></p>
+                </div>
+              </div>
+
+              <div class="text-center flex flex-col justify-between">
+                <div>
+                  <p id="d2-tempat-tgl"></p>
+                  <p>Yang Menyerahkan,</p>
+                  <p id="d2-kpa-jabatan-ttd" class="font-semibold"></p>
+                </div>
+                <div class="doc-sign-spacer-md mt-12">
+                  <p id="d2-kpa-nama" class="font-bold underline"></p>
+                  <p id="d2-kpa-nip"></p>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- DOKUMEN 3: BERITA ACARA PENERIMAAN HASIL PEKERJAAN -->
+          <article id="doc-3" class="doc-sheet print-hidden rounded-2xl border border-slate-200 shadow-md">
+            <div class="text-center mb-6">
+              <h2 class="text-[13pt] font-bold uppercase underline underline-offset-4">
+                BERITA ACARA PENERIMAAN HASIL PEKERJAAN
+              </h2>
+              <p id="d3-nomor-ba" class="text-[11pt] font-semibold mt-1"></p>
+            </div>
+
+            <p id="d3-pembuka" class="text-justify mb-4"></p>
+
+            <table class="w-full mb-4 text-[10.5pt]">
+              <tbody>
+                <tr>
+                  <td class="w-28 py-0.5">Nama</td>
+                  <td class="w-4 py-0.5">:</td>
+                  <td id="d3-pb-nama-inline" class="py-0.5 font-semibold"></td>
+                </tr>
+                <tr>
+                  <td class="py-0.5">NIP</td>
+                  <td class="py-0.5">:</td>
+                  <td id="d3-pb-nip-inline" class="py-0.5"></td>
+                </tr>
+                <tr>
+                  <td class="py-0.5">Jabatan</td>
+                  <td class="py-0.5">:</td>
+                  <td id="d3-pb-jabatan-inline" class="py-0.5"></td>
+                </tr>
+              </tbody>
+            </table>
+
+            <p id="d3-isi" class="text-justify mb-4"></p>
+
+            <p class="text-justify mb-10">
+              Demikian Berita Acara Penerimaan Hasil Pekerjaan ini dibuat dalam rangkap 2 (dua) untuk dipergunakan sebagaimana mestinya.
+            </p>
+
+            <!-- Blok Tanda Tangan Dokumen 3 -->
+            <div class="grid grid-cols-2 gap-8 mt-8 text-[10.5pt] break-inside-avoid">
+              <div class="text-center flex flex-col justify-between">
+                <div>
+                  <p>Yang Menyerahkan,</p>
+                  <p id="d3-pb-jabatan-ttd" class="font-semibold"></p>
+                </div>
+                <div class="mt-20">
+                  <p id="d3-pb-nama-ttd" class="font-bold underline"></p>
+                  <p id="d3-pb-nip-ttd"></p>
+                </div>
+              </div>
+
+              <div class="text-center flex flex-col justify-between">
+                <div>
+                  <p id="d3-tempat-tgl-id"></p>
+                  <p>Yang Menerima,</p>
+                  <p id="d3-kpa-jabatan-ttd" class="font-semibold uppercase"></p>
+                </div>
+                <div class="mt-16">
+                  <p id="d3-kpa-nama" class="font-bold underline"></p>
+                  <p id="d3-kpa-nip"></p>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- DOKUMEN 4: BERITA ACARA PENYERAHAN HASIL PEKERJAAN -->
+          <article id="doc-4" class="doc-sheet print-hidden rounded-2xl border border-slate-200 shadow-md">
+            <div class="text-center mb-6">
+              <h2 class="text-[13pt] font-bold uppercase underline underline-offset-4">
+                BERITA ACARA PENYERAHAN HASIL PEKERJAAN
+              </h2>
+              <p id="d4-nomor-ba" class="text-[11pt] font-semibold mt-1"></p>
+            </div>
+
+            <p id="d4-pembuka" class="text-justify mb-4"></p>
+
+            <table class="w-full mb-4 text-[10.5pt] border-collapse">
+              <tbody>
+                <tr>
+                  <td class="w-28 py-0.5 align-top">Nama</td>
+                  <td class="w-4 py-0.5 align-top text-center">:</td>
+                  <td id="d4-pb-nama-inline" class="py-0.5 align-top font-semibold"></td>
+                </tr>
+                <tr>
+                  <td class="w-28 py-0.5 align-top">NIP</td>
+                  <td class="w-4 py-0.5 align-top text-center">:</td>
+                  <td id="d4-pb-nip-inline" class="py-0.5 align-top"></td>
+                </tr>
+                <tr>
+                  <td class="w-28 py-0.5 align-top">Jabatan</td>
+                  <td class="w-4 py-0.5 align-top text-center">:</td>
+                  <td id="d4-pb-jabatan-inline" class="py-0.5 align-top"></td>
+                </tr>
+              </tbody>
+            </table>
+
+            <p id="d4-isi-sk" class="text-justify mb-3"></p>
+
+            <p class="mb-1">Kepada :</p>
+            <table class="w-full mb-5 text-[10.5pt] border-collapse">
+              <tbody>
+                <tr>
+                  <td class="w-28 py-0.5 align-top font-medium">Nama</td>
+                  <td class="w-4 py-0.5 align-top text-center font-medium">:</td>
+                  <td id="d4-pptk-nama-tbl" class="py-0.5 align-top font-semibold"></td>
+                </tr>
+                <tr>
+                  <td class="w-28 py-0.5 align-top font-medium">Nip.</td>
+                  <td class="w-4 py-0.5 align-top text-center font-medium">:</td>
+                  <td id="d4-pptk-nip-tbl" class="py-0.5 align-top"></td>
+                </tr>
+                <tr>
+                  <td class="w-28 py-0.5 align-top font-medium">Jabatan</td>
+                  <td class="w-4 py-0.5 align-top text-center font-medium">:</td>
+                  <td id="d4-pptk-jabatan-tbl" class="py-0.5 align-top"></td>
+                </tr>
+                <tr>
+                  <td class="w-28 py-0.5 align-top font-medium">Unit Kerja</td>
+                  <td class="w-4 py-0.5 align-top text-center font-medium">:</td>
+                  <td id="d4-unit-kerja-tbl" class="py-0.5 align-top"></td>
+                </tr>
+                <tr>
+                  <td class="w-28 py-0.5 align-top font-medium">Alamat</td>
+                  <td class="w-4 py-0.5 align-top text-center font-medium">:</td>
+                  <td id="d4-alamat-unit-tbl" class="py-0.5 align-top"></td>
+                </tr>
+              </tbody>
+            </table>
+
+            <p class="text-justify mb-10">
+              Demikian Berita Acara Penyerahan Hasil Pekerjaan ini dibuat dalam rangkap 2 (dua) untuk dipergunakan sebagaimana mestinya
+            </p>
+
+            <!-- Blok Tanda Tangan Dokumen 4 -->
+            <div class="grid grid-cols-2 gap-8 mt-8 text-[10.5pt] break-inside-avoid">
+              <div class="text-center flex flex-col justify-between">
+                <div>
+                  <p>Yang Menerima</p>
+                  <p class="invisible">Spacer</p>
+                </div>
+                <div class="mt-20">
+                  <p id="d4-pptk-nama-ttd" class="font-bold underline"></p>
+                  <p id="d4-pptk-nip-ttd"></p>
+                </div>
+              </div>
+
+              <div class="text-center flex flex-col justify-between">
+                <div>
+                  <p id="d4-tempat-tgl-id"></p>
+                  <p>Yang menyerahkan,</p>
+                  <p id="d4-pb-jabatan-ttd" class="font-semibold"></p>
+                </div>
+                <div class="mt-16">
+                  <p id="d4-pb-nama-ttd" class="font-bold underline"></p>
+                  <p id="d4-pb-nip-ttd"></p>
+                </div>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Footer Aplikasi -->
+  <footer class="no-print bg-white border-t border-slate-200 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>Sistem Administrasi Pengadaan &amp; Penyerahan Barang Otomatis</span>
+      <span class="font-semibold text-slate-700">REEZZ 2026</span>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * Konstanta kunci penyimpanan localStorage
+     */
+    const STORAGE_KEYS = {
+      STATE: 'reezz_doc_gen_state_v1',
+      ARCHIVE: 'reezz_doc_gen_archive_v1',
+      OFFICIALS_PRESET: 'reezz_doc_gen_officials_v1'
+    };
+
+    const HARI_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    const BULAN_ID = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+    const BULAN_EN = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+    const ANGKA_KE_KATA = {
+      1: 'Satu', 2: 'Dua', 3: 'Tiga', 4: 'Empat', 5: 'Lima',
+      6: 'Enam', 7: 'Tujuh', 8: 'Delapan', 9: 'Sembilan', 10: 'Sepuluh',
+      11: 'Sebelas', 12: 'Dua Belas', 13: 'Tiga Belas', 14: 'Empat Belas', 15: 'Lima Belas',
+      16: 'Enam Belas', 17: 'Tujuh Belas', 18: 'Delapan Belas', 19: 'Sembilan Belas', 20: 'Dua Puluh',
+      21: 'Dua Puluh Satu', 22: 'Dua Puluh Dua', 23: 'Dua Puluh Tiga', 24: 'Dua Puluh Empat',
+      25: 'Dua Puluh Lima', 26: 'Dua Puluh Enam', 27: 'Dua Puluh Tujuh', 28: 'Dua Puluh Delapan',
+      29: 'Dua Puluh Sembilan', 30: 'Tiga Puluh', 31: 'Tiga Puluh Satu'
+    };
+
+    /**
+     * Data default sesuai contoh dokumen yang diberikan
+     */
+    function getDefaultState() {
+      return {
+        jenisBelanja: 'Belanja Alat/Bahan Untuk Kegiatan Kantor - Bahan Komputer',
+        tanggalDoc: '2026-10-01',
+        tempatKota: 'Marabahan',
+        tanggalDocCustom: '01 October 2026',
+        isCustomDateManual: false,
+        ppnEnabled: true,
+        items: [
+          {
+            id: generateId(),
+            namaBarang: 'Tinta Epson Warna',
+            merkTipe: 'Epson',
+            jumlah: 36,
+            hargaSatuan: 102000
+          }
+        ],
+        penyedia: {
+          nama: 'B & M PROJECT',
+          alamat: 'Anjir Muara Kota RT.007 RW.003 Kec. Anjir Muara',
+          nomorSp: 'EP-01M3N780WRP6V9M3YYHJJWZP0V',
+          tanggalSp: '30 September 2026'
+        },
+        dokumen: {
+          nomorBaPenerimaan: '028/BPHP-153/Umum/Setda/2026',
+          nomorBaPenyerahan: '028/BAPHP-153/Umum/Setda/2026',
+          skPenerimaan: 'Surat Keputusan Bupati Barito Kuala No. 188.45/717/KUM/2021 Tanggal 31 Bulan Desenber Tahun 2021',
+          skPenyerahan: 'Surat Keputusan Sekretaris Daerah Kabupaten Barito Kuala No.832/026/UMUM-SETDA/2022 Tanggal 03 Bulan Januari Tahun 2022'
+        },
+        pejabat: {
+          pengurusBarang: {
+            nama: 'ALI MAZENI',
+            nip: '198201252 0050 1 1007',
+            jabatan: 'Pengurus Barang'
+          },
+          kpa: {
+            nama: 'ENGELBERTUS FAJAR YUDIANTO',
+            nip: '19820726 201001 1 014',
+            jabatan: 'Kuasa Pengguna Anggaran'
+          },
+          pptk: {
+            nama: 'DWINANTHA SETYARIANSYAH, A. MD',
+            nip: '19720919 199402 1 003',
+            jabatan: 'Pejabat Pelaksana Teknis Kegiatan (PPTK)',
+            unitKerja: 'Sekretariat Daerah',
+            alamatUnit: 'Jl. Pangeran Antasari No. 1 Marabahan'
+          }
+        }
+      };
+    }
+
+    function generateId() {
+      return 'item_' + Math.random().toString(36).substring(2, 9);
+    }
+
+    /**
+     * Menampilkan notifikasi toast tanpa alert()
+     */
+    function showToast(message, type = 'info') {
+      let container = document.getElementById('toast-container');
+      if (!container) {
+        container = document.createElement('div');
+        container.id = 'toast-container';
+        container.className = 'no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none';
+        document.body.appendChild(container);
+      }
+
+      const colorClasses = {
+        success: 'bg-emerald-700 text-white border-emerald-800',
+        error: 'bg-rose-700 text-white border-rose-800',
+        info: 'bg-slate-800 text-white border-slate-900'
+      };
+      const toast = document.createElement('div');
+      toast.className = `px-4 py-2.5 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 ${colorClasses[type] || colorClasses.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-1');
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    /**
+     * Format angka menjadi Rupiah (contoh: Rp 4.075.920)
+     */
+    function formatRupiah(num) {
+      const safeNum = Number.isFinite(Number(num)) ? Math.round(Number(num)) : 0;
+      const formatted = Math.abs(safeNum).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      return `${safeNum < 0 ? '-' : ''}Rp ${formatted}`;
+    }
+
+    /**
+     * Parse input tanggal YYYY-MM-DD menjadi objek Date lokal aman
+     */
+    function parseIsoDate(isoStr) {
+      if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) {
+        return new Date(2026, 9, 1);
+      }
+      const [y, m, d] = isoStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    /**
+     * Konversi tahun 4 digit ke terbilang bahasa Indonesia
+     */
+    function tahunKeTerbilang(year) {
+      if (year === 2026) return 'Dua ribu dua puluh enam';
+      if (year === 2025) return 'Dua ribu dua puluh lima';
+      if (year === 2027) return 'Dua ribu dua puluh tujuh';
+
+      const ribuan = Math.floor(year / 1000);
+      const sisaRibuan = year % 1000;
+      const ratusan = Math.floor(sisaRibuan / 100);
+      const puluhan = sisaRibuan % 100;
+
+      const parts = [];
+      if (ribuan === 1) parts.push('Seribu');
+      else if (ribuan > 1) parts.push(`${ANGKA_KE_KATA[ribuan] || ribuan} Ribu`);
+
+      if (ratusan === 1) parts.push('Seratus');
+      else if (ratusan > 1) parts.push(`${ANGKA_KE_KATA[ratusan] || ratusan} Ratus`);
+
+      if (puluhan > 0) {
+        parts.push((ANGKA_KE_KATA[puluhan] || puluhan).toLowerCase());
+      }
+
+      const raw = parts.join(' ').trim();
+      return raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : String(year);
+    }
+
+    /**
+     * Menghasilkan berbagai format tanggal dari state
+     */
+    function getDateFormats(state) {
+      const dt = parseIsoDate(state.tanggalDoc);
+      const hari = HARI_ID[dt.getDay()];
+      const tanggalAngka = dt.getDate();
+      const tanggalKata = (ANGKA_KE_KATA[tanggalAngka] || String(tanggalAngka)).toLowerCase();
+      const tanggalKataKapital = tanggalKata.charAt(0).toUpperCase() + tanggalKata.slice(1);
+      const bulanId = BULAN_ID[dt.getMonth()];
+      const bulanIdLower = bulanId.toLowerCase();
+      const bulanEn = BULAN_EN[dt.getMonth()];
+      const tahun = dt.getFullYear();
+      const tahunKata = tahunKeTerbilang(tahun).toLowerCase();
+
+      const tglTtdId = `${tanggalAngka} ${bulanId} ${tahun}`;
+      const tglDocEnDefault = `${String(tanggalAngka).padStart(2, '0')} ${bulanEn} ${tahun}`;
+      const tglDocDisplay = state.isCustomDateManual ? state.tanggalDocCustom : tglDocEnDefault;
+
+      const narasiPembuka = `Pada hari ini, ${hari} tanggal ${tanggalKataKapital} bulan ${bulanIdLower} tahun ${tahunKata}, kami yang bertanda tangan di bawah ini :`;
+
+      return {
+        hari,
+        tanggalAngka,
+        bulanId,
+        tahun,
+        tglTtdId,
+        tglDocEnDefault,
+        tglDocDisplay,
+        narasiPembuka
+      };
+    }
+
+    /**
+     * Menghitung subtotal, PPN 11%, dan total akhir
+     */
+    function calculateTotals(state) {
+      let subtotal = 0;
+      const rowTotals = state.items.map((item) => {
+        const qty = Number(item.jumlah) || 0;
+        const price = Number(item.hargaSatuan) || 0;
+        const lineTotal = qty * price;
+        subtotal += lineTotal;
+        return {
+          ...item,
+          qty,
+          price,
+          lineTotal
+        };
+      });
+
+      const ppn = state.ppnEnabled ? Math.round(subtotal * 0.11) : 0;
+      const grandTotal = subtotal + ppn;
+
+      return {
+        rowTotals,
+        subtotal,
+        ppn,
+        grandTotal
+      };
+    }
+
+    /**
+     * State aplikasi aktif & tab aktif
+     */
+    let activeDocId = 'doc-1';
+    let appState = loadInitialState();
+
+    function loadInitialState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEYS.STATE);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          const def = getDefaultState();
+          const legacyNomorBa = parsed.dokumen?.nomorBa;
+          return {
+            ...def,
+            ...parsed,
+            penyedia: { ...def.penyedia, ...(parsed.penyedia || {}) },
+            dokumen: {
+              ...def.dokumen,
+              nomorBaPenerimaan: parsed.dokumen?.nomorBaPenerimaan ?? legacyNomorBa ?? def.dokumen.nomorBaPenerimaan,
+              nomorBaPenyerahan: parsed.dokumen?.nomorBaPenyerahan ?? legacyNomorBa ?? def.dokumen.nomorBaPenyerahan,
+              ...(parsed.dokumen || {})
+            },
+            pejabat: {
+              pengurusBarang: { ...def.pejabat.pengurusBarang, ...(parsed.pejabat?.pengurusBarang || {}) },
+              kpa: { ...def.pejabat.kpa, ...(parsed.pejabat?.kpa || {}) },
+              pptk: { ...def.pejabat.pptk, ...(parsed.pejabat?.pptk || {}) }
+            },
+            items: Array.isArray(parsed.items) && parsed.items.length > 0 ? parsed.items : def.items
+          };
+        }
+      } catch (err) {
+        console.error('Gagal memuat state dari localStorage:', err);
+      }
+      return getDefaultState();
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.STATE, JSON.stringify(appState));
+      } catch (err) {
+        console.error('Gagal menyimpan state ke localStorage:', err);
+      }
+    }
+
+    /**
+     * Sinkronisasi nilai form input dari appState
+     */
+    function syncFormFromState() {
+      document.getElementById('input-jenis-belanja').value = appState.jenisBelanja;
+      document.getElementById('input-tanggal-doc').value = appState.tanggalDoc;
+      document.getElementById('input-tempat-kota').value = appState.tempatKota;
+
+      const dateFmt = getDateFormats(appState);
+      if (!appState.isCustomDateManual) {
+        appState.tanggalDocCustom = dateFmt.tglDocEnDefault;
+      }
+      document.getElementById('input-tgl-dokumen-custom').value = appState.tanggalDocCustom;
+
+      document.getElementById('toggle-ppn').checked = Boolean(appState.ppnEnabled);
+
+      document.getElementById('input-nama-penyedia').value = appState.penyedia.nama;
+      document.getElementById('input-alamat-penyedia').value = appState.penyedia.alamat;
+      document.getElementById('input-nomor-sp').value = appState.penyedia.nomorSp;
+      document.getElementById('input-tanggal-sp').value = appState.penyedia.tanggalSp;
+
+      document.getElementById('input-nomor-ba-penerimaan').value = appState.dokumen.nomorBaPenerimaan;
+      document.getElementById('input-nomor-ba-penyerahan').value = appState.dokumen.nomorBaPenyerahan;
+      document.getElementById('input-sk-penerimaan').value = appState.dokumen.skPenerimaan;
+      document.getElementById('input-sk-penyerahan').value = appState.dokumen.skPenyerahan;
+
+      document.getElementById('input-pb-nama').value = appState.pejabat.pengurusBarang.nama;
+      document.getElementById('input-pb-nip').value = appState.pejabat.pengurusBarang.nip;
+      document.getElementById('input-pb-jabatan').value = appState.pejabat.pengurusBarang.jabatan;
+
+      document.getElementById('input-kpa-nama').value = appState.pejabat.kpa.nama;
+      document.getElementById('input-kpa-nip').value = appState.pejabat.kpa.nip;
+      document.getElementById('input-kpa-jabatan').value = appState.pejabat.kpa.jabatan;
+
+      document.getElementById('input-pptk-nama').value = appState.pejabat.pptk.nama;
+      document.getElementById('input-pptk-nip').value = appState.pejabat.pptk.nip;
+      document.getElementById('input-pptk-jabatan').value = appState.pejabat.pptk.jabatan;
+      document.getElementById('input-unit-kerja').value = appState.pejabat.pptk.unitKerja;
+      document.getElementById('input-alamat-unit').value = appState.pejabat.pptk.alamatUnit;
+    }
+
+    /**
+     * Render daftar baris item barang di form input
+     */
+    function renderFormItems() {
+      const container = document.getElementById('items-container');
+      container.innerHTML = '';
+
+      appState.items.forEach((item, index) => {
+        const lineTotal = (Number(item.jumlah) || 0) * (Number(item.hargaSatuan) || 0);
+        const card = document.createElement('div');
+        card.className = 'p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5';
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-700">Baris #${index + 1}</span>
+            <button
+              type="button"
+              data-remove-id="${item.id}"
+              class="btn-remove-item text-xs font-semibold text-rose-600 hover:text-rose-800 px-2 py-0.5 rounded-lg hover:bg-rose-50 transition cursor-pointer"
+              title="Hapus baris"
+            >
+              Hapus
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nama Barang</label>
+              <input
+                type="text"
+                data-item-id="${item.id}"
+                data-field="namaBarang"
+                value="${escapeHtml(item.namaBarang)}"
+                placeholder="Contoh: Tinta Epson Warna"
+                class="item-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm"
+              />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Merk / Tipe</label>
+              <input
+                type="text"
+                data-item-id="${item.id}"
+                data-field="merkTipe"
+                value="${escapeHtml(item.merkTipe)}"
+                placeholder="Contoh: Epson"
+                class="item-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Jumlah/buah</label>
+              <input
+                type="number"
+                min="0"
+                step="1"
+                data-item-id="${item.id}"
+                data-field="jumlah"
+                value="${Number(item.jumlah) || 0}"
+                class="item-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm"
+              />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Harga Satuan (Rp)</label>
+              <input
+                type="number"
+                min="0"
+                step="1"
+                data-item-id="${item.id}"
+                data-field="hargaSatuan"
+                value="${Number(item.hargaSatuan) || 0}"
+                class="item-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm"
+              />
+            </div>
+            <div class="bg-white rounded-lg border border-slate-200 px-2.5 py-1.5">
+              <span class="block text-[10px] text-slate-500">Jumlah Baris</span>
+              <span class="text-xs sm:text-sm font-bold text-slate-900">${formatRupiah(lineTotal)}</span>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      container.querySelectorAll('.item-input').forEach((input) => {
+        input.addEventListener('input', (e) => {
+          const id = e.target.getAttribute('data-item-id');
+          const field = e.target.getAttribute('data-field');
+          const targetItem = appState.items.find((it) => it.id === id);
+          if (!targetItem) return;
+
+          if (field === 'jumlah' || field === 'hargaSatuan') {
+            targetItem[field] = Math.max(0, Number(e.target.value) || 0);
+          } else {
+            targetItem[field] = e.target.value;
+          }
+
+          persistState();
+          renderDocuments();
+          updateSummaryBoxes();
+        });
+      });
+
+      container.querySelectorAll('.btn-remove-item').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-remove-id');
+          if (appState.items.length <= 1) {
+            showToast('Minimal harus ada 1 baris barang.', 'info');
+            return;
+          }
+          appState.items = appState.items.filter((it) => it.id !== id);
+          persistState();
+          renderFormItems();
+          renderDocuments();
+          updateSummaryBoxes();
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /**
+     * Memperbarui kotak ringkasan kalkulasi & preview tanggal
+     */
+    function updateSummaryBoxes() {
+      const calc = calculateTotals(appState);
+      const dateFmt = getDateFormats(appState);
+
+      document.getElementById('calc-subtotal').textContent = formatRupiah(calc.subtotal);
+      document.getElementById('calc-ppn').textContent = appState.ppnEnabled
+        ? formatRupiah(calc.ppn)
+        : 'Rp 0 (Nonaktif)';
+      document.getElementById('calc-total').textContent = formatRupiah(calc.grandTotal);
+
+      document.getElementById('preview-hari-tanggal-id').textContent = `${dateFmt.hari}, ${dateFmt.tglTtdId}`;
+      document.getElementById('preview-tgl-ttd-id').textContent = `${appState.tempatKota}, ${dateFmt.tglTtdId}`;
+    }
+
+    /**
+     * Membuat baris footer tabel (Subtotal DPP, PPN 11%, JUMLAH TOTAL TERMASUK PPN)
+     */
+    function buildTableFooterHtml(calc, ppnEnabled) {
+      const ppnRow = ppnEnabled
+        ? `
+          <tr>
+            <td colspan="4" class="border-0"></td>
+            <td class="font-semibold">PPN (11%)</td>
+            <td class="text-right font-semibold">${formatRupiah(calc.ppn)}</td>
+          </tr>
+        `
+        : `
+          <tr>
+            <td colspan="4" class="border-0"></td>
+            <td class="text-slate-500">PPN (11%)</td>
+            <td class="text-right text-slate-500">-</td>
+          </tr>
+        `;
+
+      return `
+        <tr>
+          <td colspan="4" class="border-0"></td>
+          <td class="font-semibold">Subtotal (Harga Produk / DPP)</td>
+          <td class="text-right font-semibold">${formatRupiah(calc.subtotal)}</td>
+        </tr>
+        ${ppnRow}
+        <tr>
+          <td colspan="3" class="font-bold uppercase text-left">JUMLAH TOTAL (TERMASUK PPN)</td>
+          <td class="border-0"></td>
+          <td class="border-0"></td>
+          <td class="text-right font-bold bg-slate-50">${formatRupiah(calc.grandTotal)}</td>
+        </tr>
+      `;
+    }
+
+    /**
+     * Render keempat dokumen secara otomatis dan sinkron
+     */
+    function renderDocuments() {
+      const calc = calculateTotals(appState);
+      const dateFmt = getDateFormats(appState);
+      const tempat = appState.tempatKota || 'Marabahan';
+      const tglDocStr = appState.isCustomDateManual ? appState.tanggalDocCustom : dateFmt.tglDocEnDefault;
+      const tglTtdIdStr = `${tempat}, ${dateFmt.tglTtdId}`;
+
+      const pb = appState.pejabat.pengurusBarang;
+      const kpa = appState.pejabat.kpa;
+      const pptk = appState.pejabat.pptk;
+
+      // --- DOKUMEN 1: DAFTAR PENYERAHAN BARANG ---
+      document.getElementById('d1-jenis-belanja').textContent = appState.jenisBelanja;
+      document.getElementById('d1-tbody').innerHTML = calc.rowTotals
+        .map((row, idx) => `
+          <tr>
+            <td class="text-center">${idx + 1}</td>
+            <td>${escapeHtml(row.namaBarang)}</td>
+            <td class="text-center">${escapeHtml(row.merkTipe)}</td>
+            <td class="text-center">${row.qty}</td>
+            <td class="text-right">${formatRupiah(row.price)}</td>
+            <td class="text-right">${formatRupiah(row.lineTotal)}</td>
+          </tr>
+        `)
+        .join('');
+      document.getElementById('d1-tfoot').innerHTML = buildTableFooterHtml(calc, appState.ppnEnabled);
+      document.getElementById('d1-pptk-nama').textContent = pptk.nama;
+      document.getElementById('d1-pptk-nip').textContent = `NIP. ${pptk.nip}`;
+      document.getElementById('d1-tempat-tgl').textContent = `${tempat}, ${tglDocStr}`;
+      document.getElementById('d1-pb-jabatan-ttd').textContent = pb.jabatan;
+      document.getElementById('d1-pb-nama').textContent = pb.nama;
+      document.getElementById('d1-pb-nip').textContent = `NIP. ${pb.nip}`;
+
+      // --- DOKUMEN 2: DAFTAR PENERIMAAN BARANG ---
+      document.getElementById('d2-jenis-belanja').textContent = appState.jenisBelanja;
+      document.getElementById('d2-tbody').innerHTML = calc.rowTotals
+        .map((row, idx) => `
+          <tr>
+            <td class="text-center">${idx + 1}</td>
+            <td>${escapeHtml(row.namaBarang)}</td>
+            <td class="text-center">${row.qty}</td>
+            <td class="text-center">${escapeHtml(row.merkTipe)}</td>
+            <td class="text-right">${formatRupiah(row.price)}</td>
+            <td class="text-right">${formatRupiah(row.lineTotal)}</td>
+          </tr>
+        `)
+        .join('');
+      document.getElementById('d2-tfoot').innerHTML = buildTableFooterHtml(calc, appState.ppnEnabled);
+      document.getElementById('d2-pb-jabatan-ttd').textContent = pb.jabatan;
+      document.getElementById('d2-pb-nama').textContent = pb.nama;
+      document.getElementById('d2-pb-nip').textContent = `NIP. ${pb.nip}`;
+      document.getElementById('d2-tempat-tgl').textContent = `${tempat}, ${tglDocStr}`;
+      document.getElementById('d2-kpa-jabatan-ttd').textContent = kpa.jabatan;
+      document.getElementById('d2-kpa-nama').textContent = kpa.nama;
+      document.getElementById('d2-kpa-nip').textContent = `NIP. ${kpa.nip}`;
+
+      // --- DOKUMEN 3: BERITA ACARA PENERIMAAN HASIL PEKERJAAN ---
+      document.getElementById('d3-nomor-ba').textContent = `Nomor: ${appState.dokumen.nomorBaPenerimaan}`;
+      document.getElementById('d3-pembuka').textContent = dateFmt.narasiPembuka;
+      document.getElementById('d3-pb-nama-inline').textContent = pb.nama;
+      document.getElementById('d3-pb-nip-inline').textContent = pb.nip;
+      document.getElementById('d3-pb-jabatan-inline').textContent = pb.jabatan;
+      document.getElementById('d3-isi').textContent =
+        `Berdasarkan ${appState.dokumen.skPenerimaan}, telah memeriksa dan menerima hasil pekerjaan dari ${appState.penyedia.nama} (${appState.penyedia.alamat}) sesuai Surat Pesanan (SP) Nomor ${appState.penyedia.nomorSp} tanggal ${appState.penyedia.tanggalSp}, sebagaimana daftar terlampir.`;
+      document.getElementById('d3-pb-jabatan-ttd').textContent = pb.jabatan;
+      document.getElementById('d3-pb-nama-ttd').textContent = pb.nama;
+      document.getElementById('d3-pb-nip-ttd').textContent = `NIP. ${pb.nip}`;
+      document.getElementById('d3-tempat-tgl-id').textContent = tglTtdIdStr;
+      document.getElementById('d3-kpa-jabatan-ttd').textContent = kpa.jabatan;
+      document.getElementById('d3-kpa-nama').textContent = kpa.nama;
+      document.getElementById('d3-kpa-nip').textContent = `NIP. ${kpa.nip}`;
+
+      // --- DOKUMEN 4: BERITA ACARA PENYERAHAN HASIL PEKERJAAN ---
+      document.getElementById('d4-nomor-ba').textContent = `Nomor: ${appState.dokumen.nomorBaPenyerahan}`;
+      document.getElementById('d4-pembuka').textContent = dateFmt.narasiPembuka;
+      document.getElementById('d4-pb-nama-inline').textContent = pb.nama;
+      document.getElementById('d4-pb-nip-inline').textContent = pb.nip;
+      document.getElementById('d4-pb-jabatan-inline').textContent = pb.jabatan;
+      document.getElementById('d4-isi-sk').textContent =
+        `Berdasarkan ${appState.dokumen.skPenyerahan}, Dengan ini menyerahkan barang/Jasa, sebagaimana daftar terlampir.`;
+
+      document.getElementById('d4-pptk-nama-tbl').textContent = pptk.nama;
+      document.getElementById('d4-pptk-nip-tbl').textContent = pptk.nip;
+      document.getElementById('d4-pptk-jabatan-tbl').textContent = pptk.jabatan;
+      document.getElementById('d4-unit-kerja-tbl').textContent = pptk.unitKerja;
+      document.getElementById('d4-alamat-unit-tbl').textContent = pptk.alamatUnit;
+
+      document.getElementById('d4-pptk-nama-ttd').textContent = pptk.nama;
+      document.getElementById('d4-pptk-nip-ttd').textContent = `NIP. ${pptk.nip}`;
+      document.getElementById('d4-tempat-tgl-id').textContent = tglTtdIdStr;
+      document.getElementById('d4-pb-jabatan-ttd').textContent = pb.jabatan;
+      document.getElementById('d4-pb-nama-ttd').textContent = pb.nama;
+      document.getElementById('d4-pb-nip-ttd').textContent = `NIP. ${pb.nip}`;
+    }
+
+    /**
+     * Manajemen Tab Dokumen
+     */
+    function setActiveTab(docId) {
+      activeDocId = docId;
+
+      document.querySelectorAll('.doc-tab-btn').forEach((btn) => {
+        const isCurrent = btn.getAttribute('data-doc-tab') === docId;
+        if (isCurrent) {
+          btn.className = 'doc-tab-btn flex-1 px-3 py-2.5 rounded-xl text-xs font-semibold transition text-center whitespace-nowrap cursor-pointer bg-blue-700 text-white shadow-sm';
+        } else {
+          btn.className = 'doc-tab-btn flex-1 px-3 py-2.5 rounded-xl text-xs font-semibold transition text-center whitespace-nowrap cursor-pointer text-slate-600 hover:bg-slate-100';
+        }
+      });
+
+      document.querySelectorAll('.doc-sheet').forEach((sheet) => {
+        if (sheet.id === docId) {
+          sheet.classList.remove('print-hidden');
+          sheet.classList.remove('hidden');
+        } else {
+          sheet.classList.add('print-hidden');
+          sheet.classList.add('hidden');
+        }
+      });
+    }
+
+    /**
+     * Pencetakan dokumen aktif atau seluruh 4 dokumen
+     */
+    function printSingleActive() {
+      window.print();
+    }
+
+    function printAllFourDocuments() {
+      const sheets = Array.from(document.querySelectorAll('.doc-sheet'));
+      sheets.forEach((s) => {
+        s.classList.remove('hidden');
+        s.classList.remove('print-hidden');
+      });
+
+      window.print();
+
+      setTimeout(() => {
+        setActiveTab(activeDocId);
+      }, 250);
+    }
+
+    /**
+     * Membuat nama file PDF yang aman dari judul belanja & tanggal
+     */
+    function buildPdfFilename(suffix) {
+      const cleanTitle = (appState.jenisBelanja || 'Dokumen_Pengadaan')
+        .replace(/[\\/:*?"<>|]+/g, '')
+        .replace(/\s+/g, '_')
+        .slice(0, 60);
+      return `${cleanTitle}_${suffix}_${appState.tanggalDoc || 'dokumen'}.pdf`;
+    }
+
+    /**
+     * Mengambil orientasi halaman PDF per dokumen:
+     * doc-1 & doc-2 => landscape; doc-3 & doc-4 => portrait
+     */
+    function getOrientationForDoc(docId) {
+      return docId === 'doc-1' || docId === 'doc-2' ? 'landscape' : 'portrait';
+    }
+
+    /**
+     * Render satu elemen dokumen ke canvas dan tambahkan ke instansi jsPDF
+     * secara proporsional (fit-to-page) agar tidak terpotong & tidak membuat halaman kosong
+     */
+    async function appendDocumentToPdf(pdf, docId, isFirstPage) {
+      const sheet = document.getElementById(docId);
+      if (!sheet) return;
+
+      const orientation = getOrientationForDoc(docId);
+      const prevHidden = sheet.classList.contains('hidden');
+      const prevPrintHidden = sheet.classList.contains('print-hidden');
+      const prevInlineDisplay = sheet.style.display;
+      const prevInlineMaxWidth = sheet.style.maxWidth;
+      const prevInlineWidth = sheet.style.width;
+      const prevInlineMinHeight = sheet.style.minHeight;
+      const prevInlineBoxShadow = sheet.style.boxShadow;
+      const prevInlineBorder = sheet.style.border;
+      const prevInlineMargin = sheet.style.margin;
+
+      // Tampilkan sementara di luar layar agar html2canvas menangkap lebar kertas penuh
+      sheet.classList.remove('hidden');
+      sheet.classList.remove('print-hidden');
+      sheet.style.display = 'block';
+      sheet.style.maxWidth = orientation === 'landscape' ? '297mm' : '210mm';
+      sheet.style.width = orientation === 'landscape' ? '297mm' : '210mm';
+      sheet.style.minHeight = 'auto';
+      sheet.style.boxShadow = 'none';
+      sheet.style.border = 'none';
+      sheet.style.margin = '0';
+
+      // Tunggu 1 frame render agar layout terhitung sempurna
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+
+      try {
+        const canvas = await html2canvas(sheet, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+          windowWidth: sheet.scrollWidth || (orientation === 'landscape' ? 1122 : 794)
+        });
+
+        if (!isFirstPage) {
+          pdf.addPage('a4', orientation);
+        }
+
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const pageHeight = pdf.internal.pageSize.getHeight();
+        const marginMm = 10;
+        const usableWidth = pageWidth - marginMm * 2;
+        const usableHeight = pageHeight - marginMm * 2;
+
+        const imgWidthMm = usableWidth;
+        const imgHeightMm = (canvas.height * imgWidthMm) / canvas.width;
+
+        let renderWidth = imgWidthMm;
+        let renderHeight = imgHeightMm;
+
+        // Jika tinggi konten melebihi tinggi area cetak, skalakan proporsional agar muat 1 halaman
+        if (renderHeight > usableHeight) {
+          const ratio = usableHeight / renderHeight;
+          renderHeight = usableHeight;
+          renderWidth = renderWidth * ratio;
+        }
+
+        const offsetX = (pageWidth - renderWidth) / 2;
+        const offsetY = marginMm;
+        const imgData = canvas.toDataURL('image/jpeg', 0.96);
+
+        pdf.addImage(imgData, 'JPEG', offsetX, offsetY, renderWidth, renderHeight, undefined, 'FAST');
+      } finally {
+        // Kembalikan state tampilan dokumen seperti semula
+        sheet.style.display = prevInlineDisplay;
+        sheet.style.maxWidth = prevInlineMaxWidth;
+        sheet.style.width = prevInlineWidth;
+        sheet.style.minHeight = prevInlineMinHeight;
+        sheet.style.boxShadow = prevInlineBoxShadow;
+        sheet.style.border = prevInlineBorder;
+        sheet.style.margin = prevInlineMargin;
+
+        if (prevHidden) sheet.classList.add('hidden');
+        if (prevPrintHidden) sheet.classList.add('print-hidden');
+      }
+    }
+
+    /**
+     * Export PDF hanya untuk dokumen yang sedang aktif
+     */
+    async function exportActivePdf() {
+      if (!window.jspdf || !window.html2canvas) {
+        showToast('Pustaka PDF belum siap. Periksa koneksi internet lalu coba lagi.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btn-export-pdf-active');
+      const originalText = btn ? btn.textContent : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Menyiapkan PDF...';
+      }
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const orientation = getOrientationForDoc(activeDocId);
+        const pdf = new jsPDF({
+          orientation,
+          unit: 'mm',
+          format: 'a4'
+        });
+
+        await appendDocumentToPdf(pdf, activeDocId, true);
+        pdf.save(buildPdfFilename(activeDocId));
+        showToast('PDF dokumen aktif berhasil diunduh.', 'success');
+      } catch (err) {
+        console.error('Gagal export PDF aktif:', err);
+        showToast('Terjadi kesalahan saat membuat PDF.', 'error');
+      } finally {
+        setActiveTab(activeDocId);
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = originalText;
+        }
+      }
+    }
+
+    /**
+     * Export PDF 4 halaman penuh:
+     * Halaman 1 & 2 (Daftar Penyerahan & Daftar Penerimaan) = Landscape
+     * Halaman 3 & 4 (BA Penerimaan & BA Penyerahan) = Portrait
+     */
+    async function exportAllFourPdf() {
+      if (!window.jspdf || !window.html2canvas) {
+        showToast('Pustaka PDF belum siap. Periksa koneksi internet lalu coba lagi.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btn-export-pdf-all');
+      const originalText = btn ? btn.textContent : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Export 4 Hal...';
+      }
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const docOrder = ['doc-1', 'doc-2', 'doc-3', 'doc-4'];
+        const pdf = new jsPDF({
+          orientation: getOrientationForDoc(docOrder[0]),
+          unit: 'mm',
+          format: 'a4'
+        });
+
+        for (let i = 0; i < docOrder.length; i++) {
+          await appendDocumentToPdf(pdf, docOrder[i], i === 0);
+        }
+
+        pdf.save(buildPdfFilename('4_Halaman'));
+        showToast('PDF 4 halaman (2 Landscape & 2 Portrait) berhasil diunduh.', 'success');
+      } catch (err) {
+        console.error('Gagal export PDF 4 halaman:', err);
+        showToast('Terjadi kesalahan saat membuat PDF 4 halaman.', 'error');
+      } finally {
+        setActiveTab(activeDocId);
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = originalText;
+        }
+      }
+    }
+
+    /**
+     * Manajemen Arsip Paket Dokumen di localStorage
+     */
+    function loadArchiveList() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.ARCHIVE);
+        return raw ? JSON.parse(raw) : [];
+      } catch (err) {
+        console.error('Gagal membaca arsip:', err);
+        return [];
+      }
+    }
+
+    function saveArchiveList(list) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.ARCHIVE, JSON.stringify(list));
+      } catch (err) {
+        console.error('Gagal menyimpan arsip:', err);
+      }
+    }
+
+    function renderArchiveList() {
+      const list = loadArchiveList();
+      const container = document.getElementById('archive-list');
+      const badge = document.getElementById('archive-count-badge');
+      badge.textContent = `${list.length} Paket`;
+
+      if (list.length === 0) {
+        container.innerHTML = '<p class="p-3 text-xs text-slate-500 text-center">Belum ada paket tersimpan.</p>';
+        return;
+      }
+
+      container.innerHTML = list
+        .map((pkg) => `
+          <div class="p-2.5 flex items-center justify-between gap-2 bg-white hover:bg-slate-50 transition">
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(pkg.name)}</p>
+              <p class="text-[11px] text-slate-500 truncate">${escapeHtml(pkg.savedAt)} • ${escapeHtml(pkg.state.penyedia?.nama || '')}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                data-load-id="${pkg.id}"
+                class="btn-load-pkg px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold cursor-pointer"
+              >
+                Muat
+              </button>
+              <button
+                type="button"
+                data-del-id="${pkg.id}"
+                class="btn-del-pkg px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold cursor-pointer"
+              >
+                Hapus
+              </button>
+            </div>
+          </div>
+        `)
+        .join('');
+
+      container.querySelectorAll('.btn-load-pkg').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-load-id');
+          const found = loadArchiveList().find((p) => p.id === id);
+          if (!found) return;
+          appState = { ...getDefaultState(), ...JSON.parse(JSON.stringify(found.state)) };
+          persistState();
+          syncFormFromState();
+          renderFormItems();
+          updateSummaryBoxes();
+          renderDocuments();
+          showToast(`Paket "${found.name}" berhasil dimuat.`, 'success');
+        });
+      });
+
+      container.querySelectorAll('.btn-del-pkg').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-del-id');
+          const updated = loadArchiveList().filter((p) => p.id !== id);
+          saveArchiveList(updated);
+          renderArchiveList();
+          showToast('Paket arsip dihapus.', 'info');
+        });
+      });
+    }
+
+    /**
+     * Menghubungkan seluruh event listener form dan tombol
+     */
+    function bindEvents() {
+      // Input umum
+      document.getElementById('input-jenis-belanja').addEventListener('input', (e) => {
+        appState.jenisBelanja = e.target.value;
+        persistState();
+        renderDocuments();
+      });
+
+      document.getElementById('input-tanggal-doc').addEventListener('change', (e) => {
+        appState.tanggalDoc = e.target.value || '2026-10-01';
+        const fmt = getDateFormats(appState);
+        if (!appState.isCustomDateManual) {
+          appState.tanggalDocCustom = fmt.tglDocEnDefault;
+          document.getElementById('input-tgl-dokumen-custom').value = appState.tanggalDocCustom;
+        }
+        persistState();
+        updateSummaryBoxes();
+        renderDocuments();
+      });
+
+      document.getElementById('input-tempat-kota').addEventListener('input', (e) => {
+        appState.tempatKota = e.target.value;
+        persistState();
+        updateSummaryBoxes();
+        renderDocuments();
+      });
+
+      document.getElementById('input-tgl-dokumen-custom').addEventListener('input', (e) => {
+        appState.tanggalDocCustom = e.target.value;
+        appState.isCustomDateManual = true;
+        persistState();
+        renderDocuments();
+      });
+
+      document.getElementById('btn-sync-tgl-en').addEventListener('click', () => {
+        appState.isCustomDateManual = false;
+        const fmt = getDateFormats(appState);
+        appState.tanggalDocCustom = fmt.tglDocEnDefault;
+        document.getElementById('input-tgl-dokumen-custom').value = appState.tanggalDocCustom;
+        persistState();
+        renderDocuments();
+        showToast('Format tanggal dokumen disinkronkan otomatis.', 'info');
+      });
+
+      // Toggle PPN 11%
+      document.getElementById('toggle-ppn').addEventListener('change', (e) => {
+        appState.ppnEnabled = e.target.checked;
+        persistState();
+        updateSummaryBoxes();
+        renderDocuments();
+      });
+
+      // Tambah baris item barang
+      document.getElementById('btn-add-item').addEventListener('click', () => {
+        appState.items.push({
+          id: generateId(),
+          namaBarang: '',
+          merkTipe: '',
+          jumlah: 1,
+          hargaSatuan: 0
+        });
+        persistState();
+        renderFormItems();
+        updateSummaryBoxes();
+        renderDocuments();
+      });
+
+      // Data Penyedia & SP
+      const penyediaMap = [
+        ['input-nama-penyedia', 'nama'],
+        ['input-alamat-penyedia', 'alamat'],
+        ['input-nomor-sp', 'nomorSp'],
+        ['input-tanggal-sp', 'tanggalSp']
+      ];
+      penyediaMap.forEach(([elId, prop]) => {
+        document.getElementById(elId).addEventListener('input', (e) => {
+          appState.penyedia[prop] = e.target.value;
+          persistState();
+          renderDocuments();
+        });
+      });
+
+      // Nomor & Dasar SK Dokumen
+      const docMap = [
+        ['input-nomor-ba-penerimaan', 'nomorBaPenerimaan'],
+        ['input-nomor-ba-penyerahan', 'nomorBaPenyerahan'],
+        ['input-sk-penerimaan', 'skPenerimaan'],
+        ['input-sk-penyerahan', 'skPenyerahan']
+      ];
+      docMap.forEach(([elId, prop]) => {
+        document.getElementById(elId).addEventListener('input', (e) => {
+          appState.dokumen[prop] = e.target.value;
+          persistState();
+          renderDocuments();
+        });
+      });
+
+      // Tombol cepat ubah segmen BPHP menjadi BAPHP pada Nomor BA Penyerahan
+      document.getElementById('btn-set-baphp-penyerahan').addEventListener('click', () => {
+        const currentVal = (appState.dokumen.nomorBaPenyerahan || '').trim();
+        let updatedVal = currentVal;
+        if (/BPHP/i.test(updatedVal)) {
+          updatedVal = updatedVal.replace(/BPHP/gi, 'BAPHP');
+        } else if (!/BAPHP/i.test(updatedVal)) {
+          updatedVal = updatedVal
+            ? updatedVal.replace(/^(\d+\/)/, '$1BAPHP-')
+            : '028/BAPHP-153/Umum/Setda/2026';
+        }
+        appState.dokumen.nomorBaPenyerahan = updatedVal;
+        document.getElementById('input-nomor-ba-penyerahan').value = updatedVal;
+        persistState();
+        renderDocuments();
+        showToast('Nomor BA Penyerahan disesuaikan ke format BAPHP.', 'success');
+      });
+
+      // Simpan preset pejabat
+      document.getElementById('btn-save-officials-preset').addEventListener('click', () => {
+        try {
+          localStorage.setItem(STORAGE_KEYS.OFFICIALS_PRESET, JSON.stringify(appState.pejabat));
+          showToast('Preset data pejabat penandatangan disimpan.', 'success');
+        } catch (err) {
+          showToast('Gagal menyimpan preset pejabat.', 'error');
+        }
+      });
+
+      // Simpan paket ke arsip
+      document.getElementById('btn-save-archive').addEventListener('click', () => {
+        const nameInput = document.getElementById('archive-name-input');
+        const customName = nameInput.value.trim();
+        const defaultName = `${appState.jenisBelanja.slice(0, 32)} (${appState.tanggalDoc})`;
+        const pkgName = customName || defaultName;
+
+        const list = loadArchiveList();
+        const newEntry = {
+          id: 'pkg_' + Date.now(),
+          name: pkgName,
+          savedAt: new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }),
+          state: JSON.parse(JSON.stringify(appState))
+        };
+
+        list.unshift(newEntry);
+        saveArchiveList(list.slice(0, 30));
+        nameInput.value = '';
+        renderArchiveList();
+        showToast(`Paket "${pkgName}" disimpan ke arsip.`, 'success');
+      });
+
+      // Tab dokumen
+      document.querySelectorAll('.doc-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('data-doc-tab');
+          setActiveTab(targetId);
+        });
+      });
+
+      // Tombol export PDF, cetak & reset
+      document.getElementById('btn-export-pdf-active').addEventListener('click', exportActivePdf);
+      document.getElementById('btn-export-pdf-all').addEventListener('click', exportAllFourPdf);
+      document.getElementById('btn-print-active').addEventListener('click', printSingleActive);
+      document.getElementById('btn-print-all').addEventListener('click', printAllFourDocuments);
+
+      document.getElementById('btn-reset-default').addEventListener('click', () => {
+        appState = getDefaultState();
+        try {
+          const savedOfficials = localStorage.getItem(STORAGE_KEYS.OFFICIALS_PRESET);
+          if (savedOfficials) {
+            appState.pejabat = { ...appState.pejabat, ...JSON.parse(savedOfficials) };
+          }
+        } catch (_) {}
+
+        persistState();
+        syncFormFromState();
+        renderFormItems();
+        updateSummaryBoxes();
+        renderDocuments();
+        showToast('Data dikembalikan ke pengaturan default.', 'info');
+      });
+    }
+
+    /**
+     * Inisialisasi aplikasi saat halaman dimuat
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      syncFormFromState();
+      renderFormItems();
+      updateSummaryBoxes();
+      renderDocuments();
+      renderArchiveList();
+      setActiveTab('doc-1');
+      bindEvents();
+    });
+  </script>
+</body>
+</html>
